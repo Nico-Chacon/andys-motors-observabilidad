@@ -1,44 +1,208 @@
 {
   "widgets": [
-    { "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
-      "properties": { "markdown": "# Andys Motors - Tablero centralizado del incidente\nMetricas personalizadas creadas desde los logs JSON de las plataformas (metric filters) + infraestructura EC2." } },
-    { "type": "metric", "x": 0, "y": 2, "width": 12, "height": 6,
-      "properties": { "title": "Agendamientos: respondidos 201 vs descartados sin persistir (por minuto)",
-        "region": "us-east-1", "view": "timeSeries", "stat": "Sum", "period": 60,
+    {
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 2,
+      "properties": {
+        "markdown": "# Andys Motors - Tablero centralizado del incidente\nMetricas personalizadas creadas desde los logs JSON de las plataformas (metric filters) + infraestructura EC2."
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Agendamientos: respondidos 201 vs descartados sin persistir (por minuto)",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 60,
         "metrics": [
-          [ "AndysMotors/Negocio", "AgendamientosRespondidos201", { "label": "Respondidos 201 (lo que ve el cliente)", "color": "#2ca02c" } ],
-          [ "AndysMotors/Negocio", "AgendamientosDescartados", { "label": "Descartados sin guardar (perdidos)", "color": "#d62728" } ]
+          [
+            "AndysMotors/Negocio",
+            "AgendamientosRespondidos201",
+            {
+              "label": "Respondidos 201 (lo que ve el cliente)",
+              "color": "#2ca02c"
+            }
+          ],
+          [
+            "AndysMotors/Negocio",
+            "AgendamientosDescartados",
+            {
+              "label": "Descartados sin guardar (perdidos)",
+              "color": "#d62728"
+            }
+          ]
         ],
-        "yAxis": { "left": { "label": "agendamientos / min", "min": 0 } },
-        "annotations": { "horizontal": [ { "label": "Umbral alarma", "value": 1, "color": "#d62728" } ] } } },
-    { "type": "metric", "x": 12, "y": 2, "width": 6, "height": 6,
-      "properties": { "title": "Oportunidades CRM sin cliente (5 min)", "region": "us-east-1",
-        "view": "singleValue", "stat": "Sum", "period": 300,
-        "metrics": [ [ "AndysMotors/Negocio", "OportunidadesHuerfanas", { "label": "Huerfanas" } ] ] } },
-    { "type": "metric", "x": 18, "y": 2, "width": 6, "height": 6,
-      "properties": { "title": "Errores HTTP 5xx (todas las plataformas)", "region": "us-east-1",
-        "view": "singleValue", "stat": "Sum", "period": 300,
-        "metrics": [ [ "AndysMotors/Tecnico", "Errores5xx", { "label": "5xx en 5 min" } ] ] } },
-    { "type": "metric", "x": 0, "y": 8, "width": 12, "height": 6,
-      "properties": { "title": "Latencia de pagos (ms) - promedio y maximo", "region": "us-east-1",
-        "view": "timeSeries", "period": 60,
+        "yAxis": {
+          "left": {
+            "label": "agendamientos / min",
+            "min": 0
+          }
+        },
+        "annotations": {
+          "horizontal": [
+            {
+              "label": "Umbral alarma",
+              "value": 1,
+              "color": "#d62728"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 2,
+      "width": 6,
+      "height": 6,
+      "properties": {
+        "title": "Oportunidades CRM sin cliente (5 min)",
+        "region": "us-east-1",
+        "view": "singleValue",
+        "stat": "Sum",
+        "period": 300,
         "metrics": [
-          [ "AndysMotors/Tecnico", "LatenciaPagosMs", { "stat": "Average", "label": "Promedio ms" } ],
-          [ "AndysMotors/Tecnico", "LatenciaPagosMs", { "stat": "Maximum", "label": "Maximo ms" } ]
+          [
+            "AndysMotors/Negocio",
+            "OportunidadesHuerfanas",
+            {
+              "label": "Huerfanas"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 18,
+      "y": 2,
+      "width": 6,
+      "height": 6,
+      "properties": {
+        "title": "Errores HTTP 5xx (todas las plataformas)",
+        "region": "us-east-1",
+        "view": "singleValue",
+        "stat": "Sum",
+        "period": 300,
+        "metrics": [
+          [
+            "AndysMotors/Tecnico",
+            "Errores5xx",
+            {
+              "label": "5xx en 5 min"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Latencia de pagos (ms) - promedio y maximo",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "period": 60,
+        "metrics": [
+          [
+            "AndysMotors/Tecnico",
+            "LatenciaPagosMs",
+            {
+              "stat": "Average",
+              "label": "Promedio ms"
+            }
+          ],
+          [
+            "AndysMotors/Tecnico",
+            "LatenciaPagosMs",
+            {
+              "stat": "Maximum",
+              "label": "Maximo ms"
+            }
+          ]
         ],
-        "yAxis": { "left": { "label": "milisegundos", "min": 0 } },
-        "annotations": { "horizontal": [ { "label": "SLO pagos 2000 ms", "value": 2000 } ] } } },
-    { "type": "metric", "x": 12, "y": 8, "width": 12, "height": 6,
-      "properties": { "title": "CPU EC2 andys-app (%) - lo unico que se miraba antes del incidente", "region": "us-east-1",
-        "view": "timeSeries", "stat": "Average", "period": 300,
-        "metrics": [ [ "AWS/EC2", "CPUUtilization", "InstanceId", "ID_INSTANCIA_APP" ] ],
-        "yAxis": { "left": { "label": "% CPU", "min": 0, "max": 100 } } } },
-    { "type": "alarm", "x": 0, "y": 14, "width": 24, "height": 3,
-      "properties": { "title": "Estado de alarmas",
-        "alarms": [ "arn:aws:cloudwatch:us-east-1:ID_CUENTA:alarm:AndysMotors-Agenda-AgendamientosDescartados",
-                    "arn:aws:cloudwatch:us-east-1:ID_CUENTA:alarm:AndysMotors-Plataformas-Errores5xx" ] } },
-    { "type": "log", "x": 0, "y": 17, "width": 24, "height": 6,
-      "properties": { "title": "Ultimos eventos warn/error (Logs Insights)", "region": "us-east-1", "view": "table",
-        "query": "SOURCE '/andysmotors/app' | fields @timestamp, servicio, nivel, mensaje, sucursal, request_id | filter nivel in ['warn','error'] | sort @timestamp desc | limit 50" } }
+        "yAxis": {
+          "left": {
+            "label": "milisegundos",
+            "min": 0
+          }
+        },
+        "annotations": {
+          "horizontal": [
+            {
+              "label": "SLO pagos 2000 ms",
+              "value": 2000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "CPU EC2 andys-app (%) - lo unico que se miraba antes del incidente",
+        "region": "us-east-1",
+        "view": "timeSeries",
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          [
+            "AWS/EC2",
+            "CPUUtilization",
+            "InstanceId",
+            "i-07b12b86b70d11d15"
+          ]
+        ],
+        "yAxis": {
+          "left": {
+            "label": "% CPU",
+            "min": 0,
+            "max": 100
+          }
+        }
+      }
+    },
+    {
+      "type": "alarm",
+      "x": 0,
+      "y": 14,
+      "width": 24,
+      "height": 3,
+      "properties": {
+        "title": "Estado de alarmas",
+        "alarms": [
+          "arn:aws:cloudwatch:us-east-1:030286635926:alarm:AndysMotors-Agenda-AgendamientosDescartados",
+          "arn:aws:cloudwatch:us-east-1:030286635926:alarm:AndysMotors-Plataformas-Errores5xx"
+        ]
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 17,
+      "width": 24,
+      "height": 6,
+      "properties": {
+        "title": "Ultimos eventos warn/error (Logs Insights)",
+        "region": "us-east-1",
+        "view": "table",
+        "query": "SOURCE '/andysmotors/app' | fields @timestamp, servicio, nivel, mensaje, sucursal, request_id | filter nivel in ['warn','error'] | sort @timestamp desc | limit 50"
+      }
+    }
   ]
 }
