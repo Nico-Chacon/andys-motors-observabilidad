@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: Andys Motors
+    orgId: 1
+    folder: Andys Motors
+    folderUid: andys-motors
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
