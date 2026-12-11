@@ -1,0 +1,25 @@
+# =============================================================================
+# Exporters de la EC2 "andys-app" (las 6 plataformas + Postgres + HAProxy).
+# network_mode: host -> escuchan directo en la IP de la EC2 (9100 y 9187),
+# y postgres-exporter llega a la BD por localhost:5432.
+# Levantar con:  docker compose up -d   (requiere .env con DB_PASSWORD)
+# =============================================================================
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.8.2       # metricas del SO: CPU, RAM, disco, red
+    container_name: andys-node-exporter
+    restart: unless-stopped
+    network_mode: host                     # expone :9100 en la IP privada de la EC2
+    pid: host                              # ve todos los procesos del host
+    command: ["--path.rootfs=/host"]       # lee /proc y /sys reales del host
+    volumes:
+      - /:/host:ro,rslave                  # solo lectura: el exporter no puede modificar nada
+
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0   # metricas de PostgreSQL
+    container_name: andys-postgres-exporter
+    restart: unless-stopped
+    network_mode: host                     # expone :9187
+    environment:
+      # Cadena de conexion; la clave viene del .env (no se versiona)
+      DATA_SOURCE_NAME: "postgresql://${DB_USER:-andysadmin}:${DB_PASSWORD:?falta DB_PASSWORD}@localhost:5432/${DB_NAME:-andysmotors}?sslmode=disable"

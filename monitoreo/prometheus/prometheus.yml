@@ -1,0 +1,57 @@
+# =============================================================================
+# Prometheus - Andys Motors (EFT ADY1103)
+# Modelo PULL: cada scrape_interval Prometheus consulta /metrics de cada target.
+# IP_PRIVADA_APP = IP privada de la EC2 "andys-app" (no cambia al reiniciar el lab).
+# Reemplazar con:  sed -i 's/IP_PRIVADA_APP/172.31.x.x/g' prometheus.yml
+# =============================================================================
+global:
+  scrape_interval: 15s        # resolucion de 15 s: detecta un incidente en < 1 minuto
+  evaluation_interval: 15s    # cada 15 s se evaluan reglas de grabacion y alertas
+  external_labels:
+    empresa: "andysmotors"    # etiqueta comun a toda la telemetria (util si se federa)
+
+rule_files:
+  - "/etc/prometheus/rules/*.yml"   # reglas: parametros FinOps, KPIs de negocio y alertas
+
+scrape_configs:
+  # 1) Prometheus se monitorea a si mismo (salud del propio stack)
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 2) Plataformas de negocio: metricas tecnicas (http_*) y de negocio (agendamientos_*, pagos_*...)
+  - job_name: "andys-plataformas"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["IP_PRIVADA_APP:8081"]   # web: sitio publico
+        labels: { plataforma: "web", criticidad: "media" }
+      - targets: ["IP_PRIVADA_APP:8082"]   # stock: consulta de vehiculos
+        labels: { plataforma: "stock", criticidad: "media" }
+      - targets: ["IP_PRIVADA_APP:8083"]   # agenda: agendamiento de visitas (servicio del incidente)
+        labels: { plataforma: "agenda", criticidad: "alta" }
+      - targets: ["IP_PRIVADA_APP:8084"]   # crm: CRM y ventas
+        labels: { plataforma: "crm", criticidad: "alta" }
+      - targets: ["IP_PRIVADA_APP:8085"]   # pagos: sistema de pagos
+        labels: { plataforma: "pagos", criticidad: "alta" }
+      - targets: ["IP_PRIVADA_APP:8086"]   # gateway: proveedor externo de pagos
+        labels: { plataforma: "gateway", criticidad: "alta" }
+
+  # 3) Balanceador HAProxy: exporter integrado (estado UP/DOWN y 5xx por backend)
+  - job_name: "haproxy"
+    static_configs:
+      - targets: ["IP_PRIVADA_APP:8404"]
+        labels: { rol: "borde" }
+
+  # 4) Node Exporter: metricas del sistema operativo de cada EC2 (CPU, RAM, disco, red)
+  - job_name: "node"
+    static_configs:
+      - targets: ["IP_PRIVADA_APP:9100"]   # EC2 andys-app
+        labels: { instancia: "andys-app" }
+      - targets: ["node-exporter:9100"]    # EC2 andys-monitoreo (misma red Docker)
+        labels: { instancia: "andys-monitoreo" }
+
+  # 5) postgres-exporter: salud de la base de datos central (pg_up, conexiones, locks)
+  - job_name: "postgres"
+    static_configs:
+      - targets: ["IP_PRIVADA_APP:9187"]
+        labels: { rol: "datos" }

@@ -1,0 +1,58 @@
+# =============================================================================
+# Stack de monitoreo de Andys Motors (EC2 "andys-monitoreo")
+# Prometheus (almacena y evalua metricas) + Grafana (visualiza) + Node Exporter
+# (metricas del SO de esta misma instancia).
+# Levantar con:  docker compose up -d
+# =============================================================================
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1          # version fija: evita cambios inesperados al reiniciar
+    container_name: andys-prometheus
+    restart: unless-stopped                 # vuelve a levantar si el Learner Lab reinicia la EC2
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"   # archivo de targets y reglas
+      - "--storage.tsdb.path=/prometheus"                # donde se guardan las series (volumen)
+      - "--storage.tsdb.retention.time=15d"              # ROTACION: se borran datos > 15 dias
+      - "--storage.tsdb.retention.size=4GB"              # ROTACION: tope de disco (lo que se cumpla primero)
+      - "--web.enable-lifecycle"                         # permite recargar config con POST /-/reload
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro  # config versionada en el repo
+      - ./prometheus/rules:/etc/prometheus/rules:ro                    # reglas de grabacion y alertas
+      - prometheus_data:/prometheus                                    # datos persistentes
+    ports:
+      - "9090:9090"                         # UI y API de Prometheus (SG: solo mi IP)
+    networks: [monitoreo]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: andys-grafana
+    restart: unless-stopped
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Define GRAFANA_PASSWORD en .env}  # nunca en el repo
+      GF_USERS_ALLOW_SIGN_UP: "false"       # sin auto-registro
+    volumes:
+      - grafana_data:/var/lib/grafana                       # dashboards y usuarios persistentes
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro # datasource Prometheus creado automatico
+    ports:
+      - "3000:3000"                         # UI de Grafana (SG: solo mi IP)
+    networks: [monitoreo]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2        # metricas de CPU/RAM/disco de la EC2 de monitoreo
+    container_name: andys-node-exporter-mon
+    restart: unless-stopped
+    pid: host                               # ve los procesos del host, no solo del contenedor
+    command: ["--path.rootfs=/host"]        # lee /proc y /sys del host montado en /host
+    volumes:
+      - /:/host:ro,rslave                   # filesystem del host en solo lectura
+    networks: [monitoreo]                   # Prometheus lo alcanza como node-exporter:9100
+
+networks:
+  monitoreo:
+    driver: bridge
+
+volumes:
+  prometheus_data:
+  grafana_data:

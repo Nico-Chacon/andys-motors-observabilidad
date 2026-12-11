@@ -1,0 +1,10 @@
+# Grafana crea automaticamente el datasource Prometheus al iniciar.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy                  # Grafana (servidor) consulta a Prometheus, no el navegador
+    url: http://prometheus:9090    # nombre del servicio en la red Docker "monitoreo"
+    isDefault: true
+    jsonData:
+      timeInterval: "15s"          # igual al scrape_interval: $__rate_interval queda correcto

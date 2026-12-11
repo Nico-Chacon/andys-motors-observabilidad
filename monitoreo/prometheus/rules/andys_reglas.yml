@@ -1,0 +1,129 @@
+# =============================================================================
+# Reglas de Prometheus - Andys Motors
+#  - Grupo 1: parametros financieros (FinOps) tomados del POST-MORTEM
+#  - Grupo 2: reglas de grabacion (KPIs precalculados = consultas mas livianas)
+#  - Grupo 3: alertas con umbrales basados en los SLO definidos en el informe
+# =============================================================================
+groups:
+  # ---------------------------------------------------------------------------
+  # 1) PARAMETROS FINOPS. REEMPLAZAR los valores con las cifras del post-mortem.
+  #    Se definen aqui (y no en Grafana) para que haya una sola fuente de verdad.
+  # ---------------------------------------------------------------------------
+  - name: andys_parametros_finops
+    interval: 1m
+    rules:
+      - record: andys:param_margen_por_venta_clp          # margen bruto promedio por vehiculo vendido
+        expr: vector(1500000)                             # <-- DATO POST-MORTEM
+      - record: andys:param_conversion_visita_venta       # % de visitas agendadas que terminan en venta
+        expr: vector(0.25)                                # <-- DATO POST-MORTEM
+      - record: andys:param_conversion_oportunidad_venta  # % de oportunidades CRM que terminan en venta
+        expr: vector(0.15)                                # <-- DATO POST-MORTEM
+      - record: andys:param_costo_observabilidad_clp_hora # costo AWS del stack de observabilidad por hora
+        expr: vector(75)                                  # <-- calculado en finops/costos.md
+
+  # ---------------------------------------------------------------------------
+  # 2) REGLAS DE GRABACION: KPIs que usan los dashboards y las alertas
+  # ---------------------------------------------------------------------------
+  - name: andys_kpis
+    rules:
+      # % de agendamientos que realmente quedaron en la BD (SLO >= 99 %)
+      - record: andys:agenda_tasa_confirmacion:ratio5m
+        expr: |
+          sum(increase(agendamientos_confirmados_total[5m]))
+          / sum(increase(agendamientos_solicitados_total[5m]))
+      # Agendamientos perdidos en 5 min (solicitados - confirmados; nunca negativo)
+      - record: andys:agenda_perdidos:increase5m
+        expr: |
+          clamp_min(sum(increase(agendamientos_solicitados_total[5m]))
+                  - sum(increase(agendamientos_confirmados_total[5m])), 0)
+      # % de oportunidades CRM vinculadas a un cliente (SLO >= 99 %)
+      - record: andys:crm_tasa_vinculacion:ratio5m
+        expr: |
+          sum(increase(oportunidades_vinculadas_total[5m]))
+          / sum(increase(oportunidades_creadas_total[5m]))
+      # % de peticiones con error 5xx por plataforma (SLO < 1 %)
+      - record: andys:http_error_5xx:ratio5m
+        expr: |
+          sum by (servicio) (rate(http_requests_total{status_code=~"5.."}[5m]))
+          / sum by (servicio) (rate(http_requests_total[5m]))
+      # Latencia p95 por plataforma (SLO web < 0,5 s; pagos < 2 s)
+      - record: andys:http_latencia_p95:5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le, servicio) (rate(http_request_duration_seconds_bucket[5m])))
+      # Perdida economica estimada (CLP) en 5 min = perdidos x conversion x margen
+      - record: andys:perdida_estimada_clp:5m
+        expr: |
+          andys:agenda_perdidos:increase5m
+            * scalar(andys:param_conversion_visita_venta)
+            * scalar(andys:param_margen_por_venta_clp)
+
+  # ---------------------------------------------------------------------------
+  # 3) ALERTAS (visibles en Prometheus > Alerts y usadas en Grafana)
+  # ---------------------------------------------------------------------------
+  - name: andys_alertas
+    rules:
+      - alert: AgendamientosNoPersistidos
+        # Falla silenciosa del post-mortem: la API responde 201 pero no guarda.
+        expr: andys:agenda_tasa_confirmacion:ratio5m < 0.99 and sum(increase(agendamientos_solicitados_total[5m])) > 3
+        for: 2m                       # 2 min sostenidos: evita falsos positivos por un dato aislado
+        labels: { severidad: "critica", equipo: "soporte-n1" }
+        annotations:
+          resumen: "Agenda confirma menos del 99 % de las visitas solicitadas"
+          impacto: "Clientes creen tener visita agendada y no existe en la BD: venta perdida"
+
+      - alert: OportunidadesHuerfanas
+        expr: andys:crm_tasa_vinculacion:ratio5m < 0.99 and sum(increase(oportunidades_creadas_total[5m])) > 3
+        for: 2m
+        labels: { severidad: "critica", equipo: "soporte-n1" }
+        annotations:
+          resumen: "Oportunidades del CRM quedan sin cliente asociado"
+
+      - alert: LatenciaP95Alta
+        expr: andys:http_latencia_p95:5m{servicio=~"web|stock|agenda|crm"} > 0.5
+        for: 5m
+        labels: { severidad: "advertencia" }
+        annotations:
+          resumen: "p95 de {{ $labels.servicio }} sobre 500 ms (SLO)"
+
+      - alert: LatenciaPagosAlta
+        expr: andys:http_latencia_p95:5m{servicio="pagos"} > 2
+        for: 3m
+        labels: { severidad: "critica" }
+        annotations:
+          resumen: "p95 de pagos sobre 2 s: caja no puede cerrar ventas"
+
+      - alert: TasaErrores5xxAlta
+        expr: andys:http_error_5xx:ratio5m > 0.01
+        for: 3m
+        labels: { severidad: "critica" }
+        annotations:
+          resumen: "{{ $labels.servicio }} con mas de 1 % de errores 5xx"
+
+      - alert: TargetCaido
+        expr: up == 0
+        for: 1m
+        labels: { severidad: "critica" }
+        annotations:
+          resumen: "{{ $labels.job }} / {{ $labels.instance }} no responde al scrape"
+
+      - alert: CPUAlta
+        expr: 100 * (1 - avg by (instancia) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 5m
+        labels: { severidad: "advertencia" }
+        annotations:
+          resumen: "CPU de {{ $labels.instancia }} sobre 85 %"
+
+      - alert: MemoriaAlta
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+        for: 5m
+        labels: { severidad: "advertencia" }
+        annotations:
+          resumen: "Memoria de {{ $labels.instancia }} sobre 90 %"
+
+      - alert: PostgresCaido
+        expr: pg_up == 0
+        for: 1m
+        labels: { severidad: "critica" }
+        annotations:
+          resumen: "La base de datos central no responde"
